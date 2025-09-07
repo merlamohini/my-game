@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Guess the Primes &lt; 100</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#0f172a; color:#fff; text-align:center; }
+  .grid { display:grid; grid-template-columns:repeat(10,40px); gap:6px; justify-content:center; margin-top:20px; position:relative; }
+  .cell { background:#1e293b; border:none; color:#fff; font-weight:bold; padding:10px; border-radius:6px; cursor:pointer; }
+  .cell.correct{ background:green; }
+  .cell.wrong{ background:red; }
+  .cell.disabled{ opacity:0.6; pointer-events:none; }
+  .stats{ margin-top:15px; font-size:18px; }
+  .overlay{
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    background:rgba(0,0,0,0.85);
+    padding:20px 30px;
+    border-radius:10px;
+    font-size:28px;
+    font-weight:bold;
+    z-index:5;
+  }
+  button{ margin-top:15px; padding:8px 16px; border:none; border-radius:6px; cursor:pointer; font-weight:bold; }
+</style>
+</head>
+<body>
+  <h1>Guess the Prime Numbers &lt; 100</h1>
+  <p id="intro"></p>
+  
+  <div id="grid" class="grid"></div>
+  <div class="stats">
+    Found: <span id="found">0</span>/25 |
+    Mistakes: <span id="mistakes">0</span>/5
+  </div>
+  <div id="gameover"></div>
+  <button onclick="startCountdown()">Restart Game</button>
+
+<script>
+const primes = new Set([2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97]);
+const ALL = Array.from({length:99},(_,i)=>i+1);
+
+let found=0, mistakes=0, gameOver=false;
+const WIN_LIMIT = 5; // ✅ Player only needs 5 primes
+
+const grid=document.getElementById('grid');
+const foundEl=document.getElementById('found');
+const mistakesEl=document.getElementById('mistakes');
+const gameOverEl=document.getElementById('gameover');
+const introEl=document.getElementById('intro');
+
+function buildGrid(){
+  grid.innerHTML="";
+  ALL.forEach(n=>{
+    const btn=document.createElement("button");
+    btn.className="cell disabled"; // initially disabled until countdown ends
+    btn.textContent=n;
+    btn.dataset.n=n;
+    btn.onclick=()=>onPick(btn,n);
+    grid.appendChild(btn);
+  });
+}
+
+function onPick(el,n){
+  if(gameOver) return;
+  if(primes.has(n)){
+    if(!el.classList.contains("correct")){
+      el.classList.add("correct","disabled");
+      found++; foundEl.textContent=found;
+      if(found===WIN_LIMIT) finishGame();
+    }
+  }else{
+    mistakes++;
+    el.classList.add("wrong","disabled");
+    mistakesEl.textContent=mistakes;
+    if(mistakes>=5){ 
+      endGameOver();
+    }
+  }
+}
+
+function showOverlay(msg,color="#f87171"){
+  const overlay=document.createElement("div");
+  overlay.className="overlay";
+  overlay.style.color=color;
+  overlay.textContent=msg;
+  grid.appendChild(overlay);
+  return overlay;
+}
+
+function finishGame(){
+  gameOver=true;
+  showOverlay("🎉 Congratulations! You found 5 prime numbers!","lime");
+  [...grid.children].forEach(c=>c.classList.add("disabled"));
+}
+
+function endGameOver(){
+  gameOver=true;
+  showOverlay("❌ Game Over! Your chances are over!");
+  [...grid.children].forEach(c=>c.classList.add("disabled"));
+}
+
+function startCountdown(){
+  found=0; mistakes=0; gameOver=false;
+  foundEl.textContent=0; mistakesEl.textContent=0;
+  gameOverEl.textContent="";
+  introEl.textContent="👋 Let's start this game! You only need to find 5 prime numbers.";
+  buildGrid();
+
+  let count=3;
+  const overlay=showOverlay(count,"yellow");
+
+  const timer=setInterval(()=>{
+    count--;
+    if(count>0){
+      overlay.textContent=count;
+    }else if(count===0){
+      overlay.textContent="Start!";
+    }else{
+      clearInterval(timer);
+      overlay.remove();
+      [...grid.children].forEach(c=>c.classList.remove("disabled")); // enable buttons
+    }
+  },1000);
+}
+
+startCountdown();
+</script>
+</body>
+</html>
